@@ -499,51 +499,9 @@ frame({ sec: 4, notes: '3 が #xxx になりました。でも 4 はそのまま
   html: conv(dl(EXP('u')), reBox('re-u', RULE(3)),
     dl([['=v#', '#', { from: ['R3b1'] }], ['vx', 'xxx', { cls: 'a', from: range('R3x', 0, 3) }], ['=vp', '+', { from: ['up'] }], ['=v4', '4', { from: ['u4'] }]])) });
 const RULES = [0, 1, 2, 3, 4].map(r => line([...RULE(r), [`sp${r}`, ' '.repeat(14 - (6 + r))], ...RULE(r + 5)]));
-frame({ sec: 5, notes: '数字ごとに置換を書けばできるけど、10 本必要です。2 桁、3 桁もある。これを 1 回で済ませたい。',
-  html: conv(dl(EXP('u')), code('re-u', RULES, 'rules'), '', { noArrow: true }),
-  call: [{ on: [...range('R4a', 0, 2), ...range('R9c', 0, 1)], text: '1回で済ませたい', below: true }] });
-/* the rules' right-hand sides become a table that is appended to the string */
-const TBLRE = () => [['Ta', 's/$/'], ...[0, 1, 2, 3, 4].flatMap(d => [[`T${d}p`, '|', { tc: 't-str' }], [`T${d}d`, String(d), { tc: 't-str', from: [`R${d}d0`] }], [`T${d}k`, ':', { tc: 't-str' }], [`T${d}x`, xs(d), { tc: 't-str', from: range(`R${d}x`, 0, d) }]]), ['Tz', '|…', { tc: 't-str' }], ['Tc', '/']];
-const TABLE = (p, o = {}) => [...[0, 1, 2, 3, 4].flatMap(d => {
-  const h = o.hl === d ? HL('a', { w: true, cls: '' }) : {};
-  const f = (s, j) => o.from ? { from: o.from(s, d, j) } : {};
-  return [[`${p}${d}p`, '|', Object.assign({ cls: 'faint' }, f('p', d))], [`${p}${d}d`, String(d), Object.assign({ cls: 'faint' }, h, f('d', d))],
-    [`${p}${d}k`, ':', Object.assign({ cls: 'faint' }, h, f('k', d))], [`${p}${d}x`, xs(d), Object.assign({ cls: 'faint' }, h, o.from ? { from: range(o.fp + d + 'x', 0, d) } : {})]];
-}), [`${p}z`, '|…', Object.assign({ cls: 'faint' }, o.from ? { from: [o.fp + 'z0', o.fp + 'z1'] } : {})]];
-const fromT = { from: (s, d) => [`T${d}${s}0`], fp: 'T' };
-const fromW = { from: (s, d) => [`W${d}${s}0`], fp: 'W' };
-frame({ sec: 7, notes: 'そこで、置換の右側にあった「数字と x の対応」を、表にして文字列の後ろにくっつけます。これも置換 1 回。',
-  html: conv(dl(EXP('u')), reBox('re-u', TBLRE())),
-  call: [{ on: ['Ta2'], text: '末尾に表をくっつける', below: true }] });
-frame({ sec: 4, notes: 'こうなります。',
-  html: conv(dl(EXP('u')), reBox('re-u', TBLRE()),
-    dl([...EXP('w').map(([k, t]) => [k, t, { from: [k.replace('=w', 'u')] }]), ...TABLE('W', fromT)]), { asize: 't' }) });
-const LOOK = (hl) => [['La', 's/'], ['Lb', '(\\d)', hl ? HL() : {}], ['Lc', '(?=.*\\|'], ['Ld', '\\1', hl ? HL() : {}], ['Le', ':'], ['Lf', '(x*)', hl ? HL() : {}], ['Lg', ')'], ['Lh', '/#'], ['Li', '$2', hl ? HL() : {}], ['Lj', '/g']];
-const D_BEFORE = () => dl([...EXP('w', { 3: HL('a', { w: true }) }), ...TABLE('W', { hl: 3 })]);
-frame({ sec: 8, notes: 'あとは数字ごとに、先読みで後ろの表から同じ数字を探して、その x をキャプチャ。3 なら |3: の後ろの xxx。それで置き換えます。',
-  html: conv(D_BEFORE(), reBox('re-u', LOOK(true)), '', { bsize: 't' }),
-  call: [{ on: [...range('Lc', 0, 7), ...range('Lf', 0, 4)], text: '先読みで表を探す', tone: 'a', below: true }] });
-frame({ sec: 4, notes: '4 も同じように。1 回の置換で、全部の数字が x になりました。',
-  html: conv(D_BEFORE(), reBox('re-u', LOOK(true)),
-    dl([['=V#a', '#', { from: ['Lh1'] }], ['Va', 'xxx', { cls: 'a', from: range('W3x', 0, 3), stagger: 60 }], ['=Vp', '+', { from: ['wp'] }], ['=V#b', '#', { from: ['Lh1'] }], ['Vb', 'xxxx', { cls: 'b', from: range('W4x', 0, 4), stagger: 60 }], ...TABLE('V', fromW)]), { size: 't' }) });
-
-/* two digits: a tens table is appended too, and the tens digit looks up |1d: */
-const MDT = (o = {}) => {
-  const f = { cls: 'faint' };
-  const ent = (k, d, x, hl) => [[k + 'p', '|', f], [k + 'd', d, Object.assign({}, f, hl || {})], [k + 'k', ':', Object.assign({}, f, hl || {})], [k + 'x', x, Object.assign({}, f, hl || {})]];
-  return [['Me0', '|…', f], ...ent('M2', '2', 'xx', o.a), ...ent('M3', '3', 'xxx'), ['Me1', '|…', f], ...ent('M10', '10', xs(10), o.b), ['Me2', '|…', f]];
-};
-const MD_B = (hl) => dl([['=n1', '1', Object.assign({ cls: 'b' }, hl ? HL('b', { w: true }) : {})], ['=n2', '2', Object.assign({ cls: 'a' }, hl ? HL('a') : {})], ['=np', '+'], ['=n3', '3', { cls: 'p3' }],
-  ...MDT(hl ? { a: HL('a', { cls: 'a' }), b: HL('b', { w: true, cls: 'b' }) } : {})]);
-const MD_RE = (hl) => code('re-u', [line([['Q1', 's/'], ['Q2', '(?:(\\d)(?=\\d(?!\\d).*\\|\\g{1}0:(x*)))?', hl ? HL('b', { w: true }) : {}]]),
-  line([['Qsp', '  '], ['Q3', '(\\d)(?!\\d)(?=.*\\|\\3:(x*))', hl ? HL('a') : {}], ['Q4', '/#$2$4/g']])], 'md');
-frame({ sec: 6, notes: '2 桁は？ 表に十の位のぶんも足しておきます。|10: の後ろは x が 10 個。後ろにもう 1 桁ある数字は十の位なので、数字に 0 を付けて表を引く。一の位はさっきと同じ。',
-  html: conv(MD_B(true), MD_RE(true), '', { bsize: 't' }),
-  call: [{ on: [...range('M10d', 0, 2), 'M10k0', ...range('M10x', 0, 10)], text: '十の位の表', tone: 'b' }] });
-frame({ sec: 4, notes: '十の位の x 10 個と、一の位の xx がつながって 12。3 桁でも同じで、百の位の表を足すだけです。',
-  html: conv(MD_B(true), MD_RE(false),
-    dl([['=N#', '#'], ['Nt', xs(10), { cls: 'b', from: range('M10x', 0, 10), stagger: 30 }], ['No', 'xx', { cls: 'a', from: range('M2x', 0, 2) }],
-      ['=Np', '+', { from: ['np'] }], ['=N#2', '#'], ['N3', 'xxx', { cls: 'p3', from: range('M3x', 0, 3) }]]), { bsize: 't', asize: 's' }) });
+frame({ sec: 5, notes: '4 も同じ。数字ごとに置換を書けば、全部 x になります。2 桁以上もできますが、今日は省略します。',
+  html: conv(dl(EXP('u')), code('re-u', RULES, 'rules'),
+    dl([['=v#', '#'], ['vx', 'xxx', { cls: 'a' }], ['=vp', '+', { from: ['up'] }], ['=v#b', '#'], ['vb', 'xxxx', { cls: 'b', from: ['u4'] }]]), { size: 's', noArrow: true }) });
 
 /* --- 2. 足し算と引き算 ------------------------------------------------------ */
 section(1, '足し算と引き算。');
@@ -641,41 +599,9 @@ frame({ sec: 4, notes: 'これも同じ置換を繰り返すだけ。外側の�
 /* --- 5. x の列を数字に戻す ------------------------------------------------------ */
 section(4, '最後に、xの列を数字に戻します。');
 const X14 = (p, o = {}) => [[p + 'h', '#'], [p + 't', xs(10), o.t || {}], [p + 'o', xs(4), o.o || {}]];
-const DIG = (o = {}) => [['tat', '@', { cls: 'faint' }], ...[...'0123456789'].map((d, i) => ['=tb' + i, d, Object.assign({ cls: 'faint' }, o[i] || {})])];
-frame({ sec: 6, notes: '今度は逆。x が 14 個を「14」にしたい。さっきと同じで、拾ってくる元の表をくっつけます。今度は数字を並べただけの表。',
-  html: conv(dl(X14('z')), reBox('re-tbl', [['tra', 's/$/'], ['trb', '@0123456789', { tc: 't-str' }], ['trc', '/']]),
-    dl([...X14('y').map(([k, t]) => [k, t, { from: range(k.replace('y', 'z'), 0, t.length) }]), ['tat', '@', { cls: 'faint', from: ['trb0'] }],
-      ...[...'0123456789'].map((d, i) => ['=tb' + i, d, { cls: 'faint', from: ['trb' + (i + 1)] }])]), { size: 's' }),
-  call: [{ on: ['tat0', ...range('tb', 0, 10)], text: '数字を拾うための表', below: true }] });
-/* regex pieces: tens part T*, ones part O* */
-const ONES = (o = {}) => [['Oa', 'x{4}', o.a || {}], ['Ob', '(?=.*@'], ['Oc', '.{4}', o.c || {}], ['Od', '(\\d)', o.d || {}], ['Oe', ')']];
-const TENS = (o = {}) => [['Ta', '(?:x{10}){1}', o.a || {}], ['Tb', '(?=.*@'], ['Tc', '.{1}', o.c || {}], ['Td', '(\\d)', o.d || {}], ['Te', ')']];
-const DEC = (o, re) => conv(dl([...X14('y', o), ...DIG(o.tb || {})]), reBox('re-dec', re, 'md'), '', { size: 's' });
-frame({ sec: 5, notes: 'まず 1 の位。後ろの 4 個の x に注目します。',
-  html: DEC({ o: HL('a', { w: true }) }, ONES({ a: HL('a') })),
-  call: [{ on: range('Oa', 0, 4), text: 'まず1の位', tone: 'a', below: true }] });
-frame({ sec: 7, notes: 'x の数だけ、@ から先に進む。4 個なら 4 文字進んだところにある「4」。これを先読みでキャプチャします。',
-  html: DEC({ o: HL('a'), tb: { 4: HL('a', { cls: 'a' }) } }, ONES({ a: HL('a'), c: HL('a'), d: HL('a') })),
-  fly: [{ src: range('yo', 0, 4), dst: range('tb', 0, 4), k: 'cp', text: 'x', cls: 'a', dy: .86, stagger: 70 }],
-  call: [{ on: [...range('Oc', 0, 4), ...range('Od', 0, 4)], text: '<code>@</code>から4文字進んで拾う', tone: 'a', below: true }] });
-frame({ sec: 5, notes: '10 の位も同じ。x 10 個を 1 束として数えます。',
-  html: DEC({ t: HL('b', { w: true }), tb: { 4: { cls: 'a' } } }, [...TENS({ a: HL('b') }), ...ONES()]),
-  call: [{ on: range('Ta', 0, 12), text: '10個で1束', tone: 'b', below: true }] });
-frame({ sec: 7, notes: '1 束なら 1 文字進んで「1」。',
-  html: DEC({ t: HL('b'), tb: { 1: HL('b', { cls: 'b' }), 4: { cls: 'a' } } }, [...TENS({ a: HL('b'), c: HL('b'), d: HL('b') }), ...ONES()]),
-  fly: [{ src: ['mark:yt0'], dst: ['tb0'], k: 'bd', mark: true, tone: 'b', dy: .86 }],
-  call: [{ on: [...range('Tc', 0, 4), ...range('Td', 0, 4)], text: '1束なら1文字進む', tone: 'b', below: true }] });
-frame({ sec: 7, notes: '置換の右側に $1$2 と書けば、拾ってきた 1 と 4 が並んで「14」。# と表も一緒に消えます。',
-  html: conv(dl([...X14('y'), ...DIG({ 1: { cls: 'b' }, 4: { cls: 'a' } })]),
-    code('re-dec', [line([['Da', 's/#'], ...TENS({ d: HL('b') })]), line([['Dsp', '   '], ...ONES({ d: HL('a') }), ['Db', '.*/'], ['Dc', '$1', HL('b')], ['Dd', '$2', HL('a')], ['De', '/']])], 'md'),
-    dl([['o1', '1', { from: ['tb1'], cls: 'b' }], ['o4', '4', { from: ['tb4'], cls: 'a' }]]), { size: 's', asize: 'm' }) });
-/* the {4} / {1} are not the answer: every count is listed */
-const ALT = [9, 8, 7, 6, 5, 4, 3, 2, 1].map((n, r) => line([[`al${n}`, r ? '  |' : '(?|'],
-  ...(n === 4 ? ONES().map(([k, t]) => [k, t, HL('a')]) : [[`ax${n}`, `x{${n}}(?=.*@.{${n}}(\\d))`]])]))
-  .concat([line([['al0', '  |'], ['ax0', '(?=.*@(\\d))']]), line([['alz', ')']])]);
-frame({ sec: 5, notes: 'この {4} や {1} は答えを埋め込んでるわけじゃなくて、9 から 0 まで全部並べてあります。どれか 1 つが当たる。10 の位も同じ。どんな数でも、この 1 本で置換 1 回です。',
-  html: `<div class="f c">${code('re-alt', ALT, 'alt')}</div>`,
-  call: [{ on: range('al9', 0, 3), text: '9から0まで全部並べてある' }] });
+frame({ sec: 5, notes: '最後に逆。x が 14 個なら「14」に戻します。これも置換でできますが、やり方は今日は省略します。',
+  html: conv(dl(X14('z', { t: { cls: 'b' }, o: { cls: 'a' } })), K('tagdec', 'これも置換で', 'tag'),
+    dl([['o1', '1', { cls: 'b', from: ['zt0'] }], ['o4', '4', { cls: 'a', from: ['zo0'] }]]), { size: 's', asize: 'm' }) });
 
 /* =========================================================================
    ぜんぶ通す（Perl 版の置換をビルド時に記録したトレースで再生）
@@ -684,7 +610,7 @@ const TR = (window.TRACES || [])[0];
 /* 書き換え系モードは毎回同じ置換 (s/$STEP/.../g) なので、パスの名前は前後の文字列の違いから付ける */
 const cnt = (t, c) => t.split(c).length - 1;
 const passJa = (p, b, a) => {
-  if (/^append/.test(p.name)) return '表をくっつける';
+  if (/^append/.test(p.name)) return '変換用の表をくっつける';
   if (/\d/.test(b)) return '数字をxに';
   if (/^-?\d+$/.test(a)) return '数字に戻す';
   const did = [];
@@ -777,7 +703,7 @@ if (TR) {
 }
 
 /* Perl がしているのはこれだけ: 表を付けて、1 本の正規表現を数字になるまで繰り返す */
-frame({ sec: 6, notes: 'Perl がやっているのはこれだけです。表をくっつけて、あとは同じ置換を、答えの数字になるまで繰り返す。$STEP は、今日出てきた置換を全部 | でつないだ 1 本の正規表現です。',
+frame({ sec: 6, notes: 'Perl がやっているのはこれだけです。数字と x の変換に使う表をくっつけて、あとは同じ置換を、答えの数字になるまで繰り返す。$STEP は、今日出てきた置換を全部 | でつないだ 1 本の正規表現です。',
   html: `<div class="f c">${code('re-loop', [
     line([['lp1', 's/$/'], ['lp2', '表', { tc: 't-str' }], ['lp3', '/;']]),
     line([['lp4', 'until (/^-?\\d+$/) {']]),
