@@ -25,9 +25,9 @@ const icon = 'data:image/png;base64,' + fs.readFileSync(path.join(here, 'assets/
 let html = read('src.html');
 
 // Lint: no space between Japanese and Latin/digits in on-screen text
-// ("x 1 文字" -> "xを1文字").  Speaker notes and comments are exempt.
+// ("x 1 文字" -> "xを1文字").  Comments are exempt.
 (function lintSpacing(src) {
-  const body = src.replace(/notes:\s*(['`])(?:\\.|(?!\1)[^\\])*\1/g, "notes:''")
+  const body = src
     .replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '').replace(/<!--[\s\S]*?-->/g, '');
   const JP = '[\\u3001-\\u30ff\\u4e00-\\u9fff\\uff01-\\uff5e]', AN = '[A-Za-z0-9$#@/\\\\()<>{}\\[\\]+*=.-]';
   const re = new RegExp(`${JP}[ \\u3000]+${AN}|${AN}[ \\u3000]+${JP}`);

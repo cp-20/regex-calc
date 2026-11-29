@@ -222,9 +222,6 @@ body{font-family:var(--sans);font-weight:400;font-feature-settings:"palt" 1;font
 .corner{position:absolute;top:14px;right:30px;z-index:2;font-size:19.6px}
 .l-corner .xn{font-size:2.6em}
 
-/* notes overlay + presenter */
-#notes{position:fixed;left:0;right:0;bottom:0;background:rgba(26,27,24,.92);color:#f5f4ef;font-size:22px;line-height:1.7;padding:18px 28px;display:none;z-index:20}
-body.shownotes #notes{display:block}
 #toast{position:fixed;right:24px;bottom:24px;z-index:21;font-size:18px;font-weight:700;color:#f5f4ef;background:rgba(26,27,24,.92);
   padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none}
 #toast.on{opacity:1}
@@ -244,25 +241,10 @@ body.portrait #nav{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:6
 #nav .fs{font-size:14px;color:var(--sub);display:flex;align-items:center;gap:6px}
 #nav .fs svg{width:20px;height:20px;margin:0}
 #nav .fs[hidden]{display:none}
-#pres{display:none}
-body.presenter #vp,body.presenter #notes,body.presenter #nav{display:none!important}
-body.presenter{overflow:auto}
-body.presenter #pres{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:auto 1fr;gap:20px 28px;padding:24px;height:100vh}
-.p-top{grid-column:1/3;display:flex;gap:40px;align-items:baseline}
-.p-top .clock{font-size:64px;font-weight:800;font-variant-numeric:tabular-nums}
-.p-top .plan{font-size:28px;color:var(--sub)}
-.p-top .late{color:var(--warn)}
-.p-top button{font:inherit;font-size:18px;padding:6px 14px;border:1px solid var(--faint);background:#fff;border-radius:6px;cursor:pointer}
-.p-view{position:relative;width:100%;aspect-ratio:16/9;overflow:hidden;border:1px solid var(--rule);background:var(--bg)}
-.p-view .inner{position:absolute;left:0;top:0;width:1920px;height:1080px;transform-origin:0 0}
-.p-col{display:flex;flex-direction:column;gap:16px;min-height:0}
-.p-label{font-size:16px;color:var(--sub);letter-spacing:.1em}
-.p-notes{font-size:30px;line-height:1.75;overflow:auto}
 </style>
 </head>
 <body>
 <div id="vp"><div id="stage"></div></div>
-<div id="notes"></div>
 <div id="toast" role="status"></div>
 <nav id="nav" aria-label="スライド操作">
   <button id="nPrev" aria-label="前へ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
@@ -270,12 +252,6 @@ body.presenter #pres{display:grid;grid-template-columns:1fr 1fr;grid-template-ro
   <button class="fs" id="nFs" hidden><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>横画面</button>
   <button id="nNext" aria-label="次へ"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 </nav>
-<div id="pres">
-  <div class="p-top"><span class="clock" id="pClock">0:00</span><span class="plan" id="pPlan"></span><span class="plan" id="pIdx"></span><span class="plan" id="pSync"></span>
-    <button id="pReset">タイマーリセット</button></div>
-  <div class="p-col"><div class="p-label">いま</div><div class="p-view" id="pNow"><div class="inner"></div></div>
-    <div class="p-label">次</div><div class="p-view" id="pNext" style="width:60%"><div class="inner"></div></div></div>
-  <div class="p-col"><div class="p-label">ノート</div><div class="p-notes" id="pNotes"></div></div>
 </div>
 
 <!-- @@XSTAT@@ -->
@@ -399,23 +375,20 @@ const XW = (layout) => {
   return `<div class="xw l-corner"><div class="xi">${XID()}${stats}</div>${card}</div>`;
 };
 const XCARD = () => `<div class="xcard">${K('xqr', `<div class="qrw">${window.QRX || ''}</div><svg class="xring" viewBox="0 0 100 100" aria-hidden="true"><path class="tr" d="${RING_D}"/><path class="pg" d="${RING_D}" pathLength="100"/><path class="goal" d="M50 -2.2V4.6"/><circle class="kn" r="2.9"/><g class="done" transform="translate(50 ${RS})"><g class="pop"><circle r="6"/><path d="M-2.7 .1l1.9 2 3.6-4"/></g></g></svg>`, 'xqc')}<img class="xav" data-k="icon" src="${ICON}" alt=""></div>`;
-frame({ sec: 6, notes: '「正規表現で電卓を作る」という話をします。',
-  html: `<div class="f c"><div class="nowrap">${K('t1', '正規表現で電卓を', 'display title', 'span')}${K('t2', '作る', 'display title', 'span')}</div>
+frame({ html: `<div class="f c"><div class="nowrap">${K('t1', '正規表現で電卓を', 'display title', 'span')}${K('t2', '作る', 'display title', 'span')}</div>
     <div class="byline"><img data-k="icon" src="${ICON}" alt=""><span class="nm" data-k="name">しーぴー🍀</span><span class="ev" data-k="ev">YAPC::Tokyo 2026</span></div></div>` });
-frame({ sec: 6, notes: 'しーぴーです。よろしくお願いします。友達のフォロワー数を超えたいので、よかったらフォローしてください。右上でずっと実況します。',
-  html: `<div class="f intro">${XW('intro')}</div>` });
+frame({ html: `<div class="f intro">${XW('intro')}</div>` });
 const INTRO = F.length - 1;
-frame({ sec: 3, notes: '……本題の前に、1つだけ言わせてください。',
-  html: `<div class="f c">${K('bd1', '1つだけ言わせてください', 'msg')}</div>` });
-frame({ sec: 4, notes: '今日、誕生日です！', fx: 'confetti',
+frame({ html: `<div class="f c">${K('bd1', '1つだけ言わせてください', 'msg')}</div>` });
+frame({ fx: 'confetti',
   html: `<div class="f c">${K('bd2', '今日、誕生日です', 'huge pop')}</div>` });
 const intro = n => `<div class="f">
   ${K('q1', '最近の正規表現って、<br>表現力すごいですよね', 'lead')}
   ${n > 1 ? K('q2', '電卓、作れる気がしませんか？', 'lead') : ''}
   ${n > 2 ? K('q3', 'しますよね？', 'display a') : ''}</div>`;
-frame({ sec: 4, notes: '最近の正規表現って、表現力すごいですよね。', html: intro(1) });
-frame({ sec: 3, notes: '電卓くらい、作れる気がしませんか？', html: intro(2) });
-frame({ sec: 3, notes: '……しますよね？', html: intro(3) });
+frame({ html: intro(1) });
+frame({ html: intro(2) });
+frame({ html: intro(3) });
 
 /* =========================================================================
    クイズ
@@ -427,38 +400,28 @@ const S = [['s', 's/']];
 const hint = (mid, hl) => line([...S, ['h', '.*(?{ ', { hl }], ...mid, ['t', ' })', { hl }], ['r1', '/'], ['rv', '$r', { hl }], ['r2', '/;']]);
 const EE = (hl) => line([...S, ['h', '.'], ['plus', '+'], ['r1', '/'], ['=e10', '$'], ['=e11', '&'], ['=r20', '/'], ['ee', 'ee', { hl }], ['=r21', ';']]);
 
-frame({ sec: 7, notes: 'いきなりクイズです。$_ に式が入っています。この穴を埋めて 72 を出してください。正規表現 1 つで。',
-  html: `<div class="f c">${quiz(line(S) + K('hole', '', 'hole', 'span') + line([['r1', '/']]) + K('hole2', '', 'hole rv', 'span') + line([['r2', '/;']]))}</div>` });
-frame({ sec: 6, notes: 'ヒント。Perl の正規表現には (?{ }) という、マッチの途中で Perl のコードを動かせる構文があります。結果を $r に入れて、置換の右側で使う。',
-  html: `<div class="f c">${quiz(hint([['dots', '...', { cls: 'sub', hl: true }]], true))}</div>`,
+frame({ html: `<div class="f c">${quiz(line(S) + K('hole', '', 'hole', 'span') + line([['r1', '/']]) + K('hole2', '', 'hole rv', 'span') + line([['r2', '/;']]))}</div>` });
+frame({ html: `<div class="f c">${quiz(hint([['dots', '...', { cls: 'sub', hl: true }]], true))}</div>`,
   call: [{ on: [...range('h', 2, 6), 'dots0', 'dots2', 't1', 't2', 'rv0', 'rv1'], text: 'ヒント' }] });
-frame({ sec: 6, notes: '正解は、マッチした文字列 $& を eval して、その結果で置換する。これで 72 が出ます。',
-  html: `<div class="f c">${quiz(hint([['e', '$r = eval $&', { hl: true }]]))}</div>`,
+frame({ html: `<div class="f c">${quiz(hint([['e', '$r = eval $&', { hl: true }]]))}</div>`,
   call: [{ on: range('e', 0, 12), text: '正解！', tone: 'a' }] });
-frame({ sec: 4, notes: 'ちなみに /ee を使うともっと短く書けます。置換側を Perl の式として評価してくれます。',
-  html: `<div class="f c">${quiz(EE(true))}</div>`,
+frame({ html: `<div class="f c">${quiz(EE(true))}</div>`,
   call: [{ on: ['ee0', 'ee1'], text: 'もっと短く' }] });
-frame({ sec: 3, notes: 'というわけで、電卓の完成です。',
-  html: `<div class="f c">${K('yay0', 'というわけで', 'lead')}${K('yay', '電卓の完成です', 'display title nowrap')}${quiz(EE(false), false, true)}</div>` });
-frame({ sec: 3, notes: 'ご清聴ありがとうございました。……',
-  html: `<div class="f c">${K('fin', '完', 'display title')}</div>` });
-frame({ sec: 5, notes: '……でもこれ、計算してるのは正規表現じゃなくて Perl ですよね。正規表現電卓というより、Perl 電卓。',
-  html: `<div class="f c"><div class="nowrap pl">${'<span class="strk">' + K('pc1', '正規表現', 'display title', 'span') + '<span class="st" data-k="pst" data-in="draw" data-delay="200"></span>' + '<span class="fix" data-k="pc3" data-delay="560">Perl</span>' + '</span>' + K('pc2', '電卓', 'display title', 'span')}</div></div>` });
+frame({ html: `<div class="f c">${K('yay0', 'というわけで', 'lead')}${K('yay', '電卓の完成です', 'display title nowrap')}${quiz(EE(false), false, true)}</div>` });
+frame({ html: `<div class="f c">${K('fin', '完', 'display title')}</div>` });
+frame({ html: `<div class="f c"><div class="nowrap pl">${'<span class="strk">' + K('pc1', '正規表現', 'display title', 'span') + '<span class="st" data-k="pst" data-in="draw" data-delay="200"></span>' + '<span class="fix" data-k="pc3" data-delay="560">Perl</span>' + '</span>' + K('pc2', '電卓', 'display title', 'span')}</div></div>` });
 
 /* --- ルール (one frame; no syntax colours) ------------------------------- */
 const bans = () => {
   const it = (i, html) => `<span class="ban">${html}<span class="st" data-k="st${i}" data-in="draw" data-delay="${i * 90}"></span></span>`;
   return `<div class="bans mono">${it(0, line([['r', '/'], ['ee', 'e']], 'plain'))}${it(1, line([['bq', '(?{ })']], 'plain'))}${it(2, line([['bv', 'eval']], 'plain'))}</div>`;
 };
-frame({ sec: 6, notes: 'なので今日はズル禁止。/e も (?{ }) も eval も使いません。',
-  html: `<div class="f">${K('ban', 'ズル禁止', 'display warn')}${bans()}</div>` });
+frame({ html: `<div class="f">${K('ban', 'ズル禁止', 'display warn')}${bans()}</div>` });
 /* is s/// alone Turing complete?  once: no (nowhere to keep a value); repeated: the string in between is the register */
 const TQ = (sub) => `<div class="f c">${K('tq1', 'そもそも、正規表現の置換って', 'lead')}${K('tq2', 'チューリング完全？', 'display title nowrap')}
   ${K('tq3', sub, 'body faint')}</div>`;
-frame({ sec: 5, notes: 'そもそも、正規表現の置換ってチューリング完全なんでしょうか。チューリング完全は、ざっくり言うと何でも計算できる計算機のことです。',
-  html: TQ('チューリング完全≒なんでも計算できる計算機') });
-frame({ sec: 6, notes: '置換 1 回だけでは、チューリング完全になりません。途中の値を置いておくレジスタがないからです。',
-  html: `<div class="f c">${reBox('re-one', [['o1', 's/'], ['o2', '正規表現', { tc: 't-str' }], ['o3', '/'], ['o4', '置換', { tc: 't-str' }], ['o5', '/']])}
+frame({ html: TQ('チューリング完全≒なんでも計算できる計算機') });
+frame({ html: `<div class="f c">${reBox('re-one', [['o1', 's/'], ['o2', '正規表現', { tc: 't-str' }], ['o3', '/'], ['o4', '置換', { tc: 't-str' }], ['o5', '/']])}
     ${K('one1', '1回だけでは、<br>チューリング完全にならない', 'lead')}${K('one2', 'レジスタ（途中の値の置き場）がないから', 'body')}</div>` });
 /* the passes of (1+2)*4, from the build-time trace */
 const CHAIN = (() => {
@@ -468,14 +431,10 @@ const CHAIN = (() => {
 })();
 const chain = (hl) => `<div class="chain">${CHAIN.map((s, i) => (i ? K('cb' + i, `↓ ${i}回目`, 'cb') : '') +
   `<div class="cs">${dl([['c' + i + '_', s, hl && i > 0 && i < CHAIN.length - 1 ? HL('a', { w: true }) : {}]])}</div>`).join('')}</div>`;
-frame({ sec: 4, notes: 'じゃあ、何回も繰り返したら？',
-  html: `<div class="f c chainf">${K('rep', '何回も繰り返したら？', 'lead')}${chain(false)}</div>` });
-frame({ sec: 6, notes: '置換と置換の間の文字列が、そのままレジスタの代わりになります。途中の値は、ここに置いておける。',
-  html: `<div class="f c chainf">${K('rep2', '間の文字列が、<b class="a">レジスタ</b>代わり', 'lead')}${chain(true)}</div>` });
-frame({ sec: 5, notes: 'これで、だいたいチューリング完全です。',
-  html: `<div class="f c">${K('tc0', '（だいたい）', 'lead sub')}${K('tq2', 'チューリング完全！', 'display title a nowrap')}</div>` });
-frame({ sec: 3, notes: 'つまり、電卓も作れる！',
-  html: `<div class="f c">${K('calc', '電卓も作れる！', 'display title nowrap')}</div>` });
+frame({ html: `<div class="f c chainf">${K('rep', '何回も繰り返したら？', 'lead')}${chain(false)}</div>` });
+frame({ html: `<div class="f c chainf">${K('rep2', '間の文字列が、<b class="a">レジスタ</b>代わり', 'lead')}${chain(true)}</div>` });
+frame({ html: `<div class="f c">${K('tc0', '（だいたい）', 'lead sub')}${K('tq2', 'チューリング完全！', 'display title a nowrap')}</div>` });
+frame({ html: `<div class="f c">${K('calc', '電卓も作れる！', 'display title nowrap')}</div>` });
 
 /* =========================================================================
    作り方 → 各セクション（一覧で次の項目にマーカー → 区切りスライド）
@@ -485,91 +444,75 @@ const OV = [`数字を${X}の列にする`, '足し算と引き算', '掛け算�
 const ovItem = (i, cls = '') => K('ov' + i, `<span class="no">${i + 1}</span>${OV[i]}`, 'ovit ' + cls);
 const ovList = () => `<div class="f">${K('ovh', '作り方', 'body')}<div class="ovl">${OV.map((_, i) => ovItem(i)).join('')}</div></div>`;
 const OVM = key => ({ on: [key], k: 'ovmark', tone: 'a', draw: true });
-frame({ sec: 7, notes: '作り方です。数字を x の並びにして、足し算と引き算、掛け算と割り算、優先順位とかっこ、最後に数字に戻す。全部置換でやります。', html: ovList() });
+frame({ html: ovList() });
 const ovAt = [];
-function section(i, notes) {
+function section(i) {
   ovAt[i] = F.length;
-  frame({ sec: 2, notes: '', html: ovList(), mark: [OVM('ov' + i)], pre: i > 0 ? ovAt[i - 1] : null, preKeys: ['ovmark'] });
-  frame({ sec: 2, notes, html: `<div class="f c">${ovItem(i, 'big')}</div>`, mark: [OVM('ov' + i)] });
+  frame({ html: ovList(), mark: [OVM('ov' + i)], pre: i > 0 ? ovAt[i - 1] : null, preKeys: ['ovmark'] });
+  frame({ html: `<div class="f c">${ovItem(i, 'big')}</div>`, mark: [OVM('ov' + i)] });
 }
 
 /* --- 1. 数字を x の列に ---------------------------------------------------- */
-section(0, 'まず数字をxの列にします。');
+section(0);
 const EXP = (p, o = {}) => [[`=${p}3`, '3', o[3] || {}], [`=${p}p`, '+', o.p || {}], [`=${p}4`, '4', o[4] || {}]];
 const RULE = (d, o = {}) => [[`R${d}a`, 's/'], [`R${d}d`, String(d), o.d || {}], [`R${d}b`, '/#'], [`R${d}x`, xs(d), o.x || {}], [`R${d}c`, '/']];
-frame({ sec: 5, notes: '3 を x 3 個にしたい。これは簡単で、3 を #xxx に置換するだけ。',
-  html: conv(dl(EXP('u')), reBox('re-u', RULE(3))) });
-frame({ sec: 4, notes: '3 が #xxx になりました。でも 4 はそのまま。',
-  html: conv(dl(EXP('u')), reBox('re-u', RULE(3)),
+frame({ html: conv(dl(EXP('u')), reBox('re-u', RULE(3))) });
+frame({ html: conv(dl(EXP('u')), reBox('re-u', RULE(3)),
     dl([['=v#', '#', { from: ['R3b1'] }], ['vx', 'xxx', { cls: 'a', from: range('R3x', 0, 3) }], ['=vp', '+', { from: ['up'] }], ['=v4', '4', { from: ['u4'] }]])) });
 const RULES = [0, 1, 2, 3, 4].map(r => line([...RULE(r), [`sp${r}`, ' '.repeat(14 - (6 + r))], ...RULE(r + 5)]));
-frame({ sec: 5, notes: '4 も同じ。数字ごとに置換を書けば、全部 x になります。2 桁以上もできますが、今日は省略します。',
-  html: conv(dl(EXP('u')), code('re-u', RULES, 'rules'),
+frame({ html: conv(dl(EXP('u')), code('re-u', RULES, 'rules'),
     dl([['=v#', '#'], ['vx', 'xxx', { cls: 'a' }], ['=vp', '+', { from: ['up'] }], ['=v#b', '#'], ['vb', 'xxxx', { cls: 'b', from: ['u4'] }]]), { size: 's', noArrow: true }) });
 
 /* --- 2. 足し算と引き算 ------------------------------------------------------ */
-section(1, '足し算と引き算。');
+section(1);
 const ADD_B = (hl) => dl([['ah', '#'], ['a', 'xxx', { cls: 'a' }], ['dp', '+', hl ? HL('a', { w: true }) : {}], ['bh', '#', hl ? HL('a', { w: true }) : {}], ['b', 'xxxx', { cls: 'b' }]]);
 const ADD_RE = (hl) => reBox('re-add', [['ar', 's/'], ['ax', '\\+#', hl ? HL() : {}], ['ay', '//']]);
-frame({ sec: 5, notes: '足し算は簡単で、真ん中の +# を消すだけ。',
-  html: conv(ADD_B(true), ADD_RE(true)) });
-frame({ sec: 4, notes: 'くっついて x が 7 個。3+4=7。',
-  html: conv(ADD_B(false), ADD_RE(false),
+frame({ html: conv(ADD_B(true), ADD_RE(true)) });
+frame({ html: conv(ADD_B(false), ADD_RE(false),
     dl([['a2h', '#', { from: ['ah0'] }], ['a2', 'xxx', { cls: 'a', from: ['a0', 'a1', 'a2'] }], ['b2', 'xxxx', { cls: 'b', from: ['b0', 'b1', 'b2', 'b3'] }]]),
     { eq: '= 7', eqk: 'add:7' }) });
 const SUB_B = (hl) => dl([['sh', '#'], ['sa', 'xxxx', { cls: 'a' }], ['sc', 'xxx', Object.assign({ cls: 'a' }, hl ? HL('a', { w: true }) : {})], ['sm', '-'], ['sbh', '#'], ['sb', 'xxx', Object.assign({ cls: 'b' }, hl ? HL('a', { w: true }) : {})]]);
 const SUB_RE = (hl) => reBox('re-add', [['sr1', 's/'], ['sr2', '(x+)', hl ? HL() : {}], ['sr3', '-#'], ['sr4', '\\1', hl ? HL() : {}], ['sr5', '(?!x)'], ['sr6', '//']]);
-frame({ sec: 7, notes: '引き算。後方参照 \\1 で、左の終わりと右に「同じだけの x」があるところを探して、まとめて消します。',
-  html: conv(SUB_B(true), SUB_RE(true)),
+frame({ html: conv(SUB_B(true), SUB_RE(true)),
   call: [{ on: ['sr40', 'sr41'], text: '同じ数だけ', tone: 'a', below: true }] });
-frame({ sec: 4, notes: '7-3=4。答えがマイナスのときは、逆側を残して先頭に - を付けます。',
-  html: conv(SUB_B(false), SUB_RE(false),
+frame({ html: conv(SUB_B(false), SUB_RE(false),
     dl([['s2h', '#', { from: ['sh0'] }], ['s2a', 'xxxx', { cls: 'a', from: range('sa', 0, 4) }]]),
     { eq: '= 4', eqk: 'sub:4' }) });
 
 /* --- 3. 掛け算と割り算 ------------------------------------------------------ */
-section(2, '掛け算と割り算。');
+section(2);
 const MUL = [['m1', 's/'], ['mx', 'x'], ['mla', '(?=x*\\*#('], ['mc', 'x*'], ['mlb', '))'], ['mor', '|'], ['mdel', '\\*#x*'], ['m2', '/'], ['md', '$1'], ['m3', '/g']];
 const mulRe = (hl = {}) => reBox('re-mul', MUL.map(([k, t]) => [k, t, hl[k] ? HL(hl[k]) : {}]));
 const MB = (o = {}) => dl([['ph', '#'], ['p', 'xxx', Object.assign({ cls: 'a' }, o.p || {})], ['pm', '*'], ['qh', '#'], ['q', 'xx', Object.assign({ cls: 'b' }, o.q || {})]]);
-frame({ sec: 7, notes: '掛け算。3×2 は xx を 3 回並べたもの。正規表現はこれ。左側の x に、1 文字ずつマッチします。',
-  html: conv(MB({ p: HL('a', { w: true }) }), mulRe({ mx: 'a' })),
+frame({ html: conv(MB({ p: HL('a', { w: true }) }), mulRe({ mx: 'a' })),
   call: [{ on: ['mx0'], text: '左の<code>x</code>に1個ずつ', tone: 'a', below: true }] });
-frame({ sec: 7, notes: 'そこから先読みで右側まで見に行って、右の x の並びを $1 にキャプチャします。',
-  html: conv(MB({ p: HL('a'), q: HL('b', { w: true }) }), mulRe({ mx: 'a', mc: 'b' })),
+frame({ html: conv(MB({ p: HL('a'), q: HL('b', { w: true }) }), mulRe({ mx: 'a', mc: 'b' })),
   call: [{ on: ['mc0', 'mc1'], text: '右の<code>x</code>を<code>$1</code>に', tone: 'b', below: true }] });
 const COPIES = [0, 1, 2].map(i => [`c${i}_`, 'xx', { cls: 'b', from: ['q0', 'q1'], stagger: i * 140 }]);
-frame({ sec: 7, notes: 'マッチした x 1 文字を $1、つまり xx に置き換える。/g なので左の x 全部で同じことが起きて、xx が 3 回並びます。後ろの *#xx は同じ置換の | の右側で消えます。3×2=6。',
-  html: conv(MB(), mulRe({ md: 'b' }), dl([['p2h', '#', { from: ['ph0'] }], ...COPIES]), { eq: '= 6', eqk: 'mul:6' }),
+frame({ html: conv(MB(), mulRe({ md: 'b' }), dl([['p2h', '#', { from: ['ph0'] }], ...COPIES]), { eq: '= 6', eqk: 'mul:6' }),
   call: [{ on: range('mdel', 0, 5), text: '<code>$1</code>が空なので消える', below: true }] });
 const DV = (hl) => dl([['vh', '#'], ...[0, 1, 2].map(i => [`v${i}_`, 'xx', Object.assign({ cls: 'a' }, hl ? HL(i % 2 ? 'b' : 'a', { w: true }) : {})]), ['vr', 'x', { cls: 'a' }], ['vs', '/'], ['vdh', '#'], ['vd', 'xx', { cls: 'b' }]]);
 const DIV_RE = (hl) => reBox('re-mul', [['dv1', 's/'], ['dv2', '(?=(x)x*\\/#(x+))'], ['dv3', '\\2', hl ? HL() : {}], ['dv4', '|x+(?=\\/)|\\/#x+'], ['dv5', '/'], ['dv6', '$1', hl ? HL() : {}], ['dv7', '/g']]);
-frame({ sec: 7, notes: '割り算。右の x の数ぶん（ここでは 2 個ずつ）左から切り取って、それぞれ x 1 個に置き換えます。',
-  html: conv(DV(true), DIV_RE(true)),
+frame({ html: conv(DV(true), DIV_RE(true)),
   call: [{ on: ['dv30', 'dv31'], text: '<code>xx</code>ずつ<code>x</code>1個に', tone: 'a', below: true }] });
-frame({ sec: 5, notes: '7÷2=3。余りと、/ から後ろは | の右側で消します。',
-  html: conv(DV(true), DIV_RE(false),
+frame({ html: conv(DV(true), DIV_RE(false),
     dl([['w2h', '#', { from: ['vh0'] }], ...[0, 1, 2].map(i => [`w${i}`, 'x', { cls: 'a', from: [`v${i}_0`], stagger: i * 120 }])]),
     { eq: '= 3', eqk: 'div:3' }),
   call: [{ on: range('dv4', 0, 15), text: '余りと<code>/</code>から後ろを消す', below: true }] });
 
 /* --- 4. 優先順位とかっこ ------------------------------------------------------- */
-section(3, '優先順位とかっこ。');
+section(3);
 const P1 = (o = {}) => [['rah', '#'], ['ra', 'xx', { cls: 'a' }], ['rp', '+'], ['rbh', '#', o.m || {}], ['rb', 'xxx', Object.assign({ cls: 'b' }, o.m || {})], ['rm', '*', o.m || {}], ['rch', '#', o.m || {}], ['rc', 'xxxx', Object.assign({ cls: 'p3' }, o.m || {})]];
 const P2 = (o = {}) => [['s2h', '#', { from: ['rah0'] }], ['s2a', 'xx', { cls: 'a', from: ['ra0', 'ra1'] }], ['s2p', '+', Object.assign({ from: ['rp0'] }, o.p || {})],
   ['s2bh', '#', Object.assign({ from: ['rbh0'] }, o.p || o.x || {})], ['s2x', xs(12), Object.assign({ cls: 'p3', from: ['rc0', 'rc1', 'rc2', 'rc3'] }, o.x || {})]];
 const P2B = (o) => P2(o).map(([k, t, q]) => [k, t, Object.assign({}, q, { from: undefined })]);
 /* 足し算の規則に「両隣がもう掛け算・割り算の途中ではない」という条件を付ける。全部の規則を毎回まとめて試すだけで、掛け算が先に終わる */
 const ADDC = (hl = {}) => reBox('re-addc', [['ac1', 's/'], ['ac2', '(?<![*\\/])', hl.l ? HL('a') : {}], ['ac3', '(#x*)\\+#(x*)'], ['ac4', '(?![x*\\/])', hl.r ? HL('b') : {}], ['ac5', '/'], ['ac6', '$1$2'], ['ac7', '/']]);
-frame({ sec: 6, notes: '2+3*4。足し算の規則に条件を付けます。左の数の前と、右の数の後ろに、* や / がないときだけ足す。',
-  html: conv(dl(P1({ m: HL('b', { w: true }) })), ADDC({ l: 1, r: 1 })),
+frame({ html: conv(dl(P1({ m: HL('b', { w: true }) })), ADDC({ l: 1, r: 1 })),
   call: [{ on: range('ac4', 0, 10), text: '後ろに<code>*</code>があったら、まだ足さない', tone: 'b', below: true }] });
-frame({ sec: 4, notes: '規則は全部いっしょに試します。1 回目は、条件を満たす掛け算だけが当たって、3*4 が x 12 個に。',
-  html: conv(dl(P1({ m: HL('b') })), K('tag1', '1回目: 掛け算だけ当たる', 'tag'), dl(P2({ x: HL('b') }))) });
-frame({ sec: 3, notes: '2 回目で、やっと足し算の条件がそろう。',
-  html: conv(dl(P2B({ p: HL('a', { w: true }) })), K('tag2', '2回目: 足し算が当たる', 'tag')) });
-frame({ sec: 4, notes: '置換は同じものを繰り返すだけ。条件が、そのまま演算子の優先順位になります。',
-  html: conv(dl(P2B({ p: HL('a') })), K('tag2', '2回目: 足し算が当たる', 'tag'),
+frame({ html: conv(dl(P1({ m: HL('b') })), K('tag1', '1回目: 掛け算だけ当たる', 'tag'), dl(P2({ x: HL('b') }))) });
+frame({ html: conv(dl(P2B({ p: HL('a', { w: true }) })), K('tag2', '2回目: 足し算が当たる', 'tag')) });
+frame({ html: conv(dl(P2B({ p: HL('a') })), K('tag2', '2回目: 足し算が当たる', 'tag'),
     dl([['s3h', '#', { from: ['s2h0'] }], ['s3a', 'xx', { cls: 'a', from: ['s2a0', 's2a1'] }], ['s3x', xs(12), { cls: 'p3', from: range('s2x', 0, 12) }]]),
     { eq: '= 14', eqk: 'pre:14' }),
   call: [{ on: range('s3x', 0, 12), text: '条件が、そのまま優先順位', below: true }] });
@@ -590,18 +533,15 @@ const N2 = (o = {}) => { const h = (q, inner) => Object.assign(q, inner && o.all
   return dl([['o0', '(', h(f(['o00']), 1)], ['o1h', '#', h(f(['o1h0']), 1)], ['o1', 'xxx', h(Object.assign({ cls: 'a' }, f(['o10', 'o11', 'o12'])), 1)],
     ['o6', '*', h(f(['o60']), 1)], ['o7h', '#', h(f(['o7h0']), 1)], ['o7', 'xx', h(f(['o70', 'o71']), 1)], ['o8', '+', h(f(['o80']), 1)], ['o9h', '#', h(f(['o9h0']), 1)], ['o9', 'x', h(f(['o90']), 1)], ['o10', ')', h(f(['o100']), 1)],
     ['o11', '*', f(['o110'])], ['o12h', '#', f(['o12h0'])], ['o12', 'xx', f(['o120', 'o121'])]]); };
-frame({ sec: 5, notes: 'かっこ。入れ子にもできます。かっこの中も、今までの規則がそのまま当たります。( や ) は * でも / でもないので、足し算の条件を満たす。',
-  html: conv(N1(true), K('tagp', 'かっこの中も同じ規則で', 'tag'), NM({ from: true }), { size: 's' }) });
-frame({ sec: 5, notes: '中が 1 つの数になったかっこは、外すだけ。',
-  html: conv(NM({ hl: true }), PR(true), N2({ from: true }), { size: 's' }),
+frame({ html: conv(N1(true), K('tagp', 'かっこの中も同じ規則で', 'tag'), NM({ from: true }), { size: 's' }) });
+frame({ html: conv(NM({ hl: true }), PR(true), N2({ from: true }), { size: 's' }),
   call: [{ on: range('pc', 0, 5), text: '中が1つの数', tone: 'a', below: true }] });
-frame({ sec: 4, notes: 'これも同じ置換を繰り返すだけ。外側のかっこの中も計算されて、かっこが外れる。あとは掛け算だけ。',
-  html: conv(N2({ all: true }), K('tagq', '同じ置換を繰り返す', 'tag'),
+frame({ html: conv(N2({ all: true }), K('tagq', '同じ置換を繰り返す', 'tag'),
     dl([['q1h', '#', Object.assign({ from: ['o1h0'] }, HL())], ['q1', xs(7), Object.assign({ cls: 'a', from: ['o10', 'o11', 'o12', 'o10', 'o11', 'o12', 'o90'], stagger: 30 }, HL())],
       ['q11', '*', { from: ['o110'] }], ['q12h', '#', { from: ['o12h0'] }], ['q12', 'xx', { from: ['o120', 'o121'] }]]), { size: 's' }) });
 
 /* --- 5. x の列を数字に戻す ------------------------------------------------------ */
-section(4, '最後に、xの列を数字に戻します。');
+section(4);
 const X14 = (p, o = {}) => [[p + 'h', '#'], [p + 't', xs(10), o.t || {}], [p + 'o', xs(4), o.o || {}]];
 const DIG = (o = {}) => [['tat', '@', { cls: 'faint' }], ...[...'0123456789'].map((d, i) => ['=tb' + i, d, Object.assign({ cls: 'faint' }, o[i] || {})])];
 const ONES = (o = {}) => [['Oa', 'x{4}', o.a || {}], ['Ob', '(?=.*@'], ['Oc', '.{4}', o.c || {}], ['Od', '(\\d)', o.d || {}], ['Oe', ')']];
@@ -609,11 +549,9 @@ const TENS = (o = {}) => [['Ta', '(?:x{10}){1}', o.a || {}], ['Tb', '(?=.*@'], [
 const DEC_RE = () => code('re-dec', [line([['Da', 's/#'], ...TENS({ a: HL('b'), d: HL('b') })]),
   line([['Dsp', '   '], ...ONES({ a: HL('a'), d: HL('a') }), ['Db', '.*/'], ['Dc', '$1', HL('b')], ['Dd', '$2', HL('a')], ['De', '/']])], 'md');
 const DEC_B = (tb = {}) => dl([...X14('y', { t: { cls: 'b' }, o: { cls: 'a' } }), ...DIG(tb)]);
-frame({ sec: 7, notes: '最後に逆。x 14 個を「14」に戻します。中身をちょっとだけ。後ろに数字を並べた表をくっつけておいて、x 10 個の束の数と、残りの x の数だけ @ から進んだところの数字を拾ってきます。',
-  html: conv(DEC_B(), DEC_RE(), '', { size: 's' }),
+frame({ html: conv(DEC_B(), DEC_RE(), '', { size: 's' }),
   call: [{ on: ['tat0', ...range('tb', 0, 10)], text: '数字を拾うための表', below: true }] });
-frame({ sec: 5, notes: '1 束なら 1、残り 4 個なら 4。並べて 14。実際は 0 から 9 まで全部の場合を並べてありますが、細かいところは省略します。',
-  html: conv(DEC_B({ 1: HL('b', { cls: 'b' }), 4: HL('a', { cls: 'a' }) }), DEC_RE(),
+frame({ html: conv(DEC_B({ 1: HL('b', { cls: 'b' }), 4: HL('a', { cls: 'a' }) }), DEC_RE(),
     dl([['o1', '1', { from: ['tb1'], cls: 'b' }], ['o4', '4', { from: ['tb4'], cls: 'a' }]]), { size: 's', asize: 'm' }) });
 
 /* =========================================================================
@@ -704,34 +642,28 @@ if (TR) {
   const cut = (t, n) => t.length > n ? t.slice(0, n) + '…' : t;
   const subst = r => r.step ? 's/$STEP/$2$3$4$5$6$7$8$9$10$11$12$13/g'
     : 's/' + cut(r.re === '\\z' || r.re === '(?^:\\z)' ? '$' : r.re, 40) + '/表/' + (r.flags || '');
-  frame({ sec: 2, notes: `最後に、${TR.expr} を Perl で実際に計算してみます。`,
-    html: `<div class="f c">${K('demo:h', '<span class="mono">(1+2)*4</span>を計算してみる', 'ovit big')}</div>`, mark: [OVM('demo:h')] });
-  frame({ sec: 3, notes: '', html: conv(rowHtml(rows[0], 0, false)) });
+  frame({ html: `<div class="f c">${K('demo:h', '<span class="mono">(1+2)*4</span>を計算してみる', 'ovit big')}</div>`, mark: [OVM('demo:h')] });
+  frame({ html: conv(rowHtml(rows[0], 0, false)) });
   for (let k = 1; k < rows.length; k++) {
-    frame({ sec: 3, notes: `${rows[k].name}。`,
-      html: conv(rowHtml(rows[k - 1], k - 1, false),
+    frame({ html: conv(rowHtml(rows[k - 1], k - 1, false),
         K('dn' + k, E(rows[k].name), 'tag') + code('re-demo', [line([['dr' + k + '_', subst(rows[k])]])], 'xs'),
         rowHtml(rows[k], k, true)) });
   }
 }
 
 /* Perl がしているのはこれだけ: 表を付けて、1 本の正規表現を数字になるまで繰り返す */
-frame({ sec: 6, notes: 'Perl がやっているのはこれだけです。数字と x の変換に使う表をくっつけて、あとは同じ置換を、答えの数字になるまで繰り返す。$STEP は、今日出てきた置換を全部 | でつないだ 1 本の正規表現です。',
-  html: `<div class="f c">${code('re-loop', [
+frame({ html: `<div class="f c">${code('re-loop', [
     line([['lp1', 's/$/'], ['lp2', '表', { tc: 't-str' }], ['lp3', '/;']]),
     line([['lp4', 'until (/^-?\\d+$/) {']]),
     line([['lp5', '    '], ['lp6', 's/$STEP/$2$3$4$5$6$7$8$9$10$11$12$13/g', { hl: true, hlc: 'a' }], ['lp7', ';']]),
     line([['lp8', '}']])], 'sm')}${K('lpcap', '<code>$STEP</code>＝ぜんぶの置換を<code>|</code>でつないだ1本', 'body nowrap')}</div>` });
 
 /* a glimpse of the whole $STEP: unreadable on purpose */
-if (TR && TR.step) frame({ sec: 4, notes: `ちなみに $STEP の中身はこうなっています。${TR.step.length.toLocaleString()} 文字あります。`,
-  html: `<div class="f c stepwall"><div class="wall mono" style="font-size:${Math.sqrt(1840 * 1008 / (TR.step.length * 0.6 * 1.16) * 0.92).toFixed(2)}px">${E(TR.step)}</div>${K('wallcap', `<span class="mono">$STEP</span>＝${TR.step.length.toLocaleString()}文字`, 'wallcap')}</div>` });
-frame({ sec: 3, notes: '今度こそ、ちゃんと正規表現電卓です。',
-  html: `<div class="f c"><div class="nowrap">${K('yay2a', '今度こそ', 'lead', 'span')}</div><div class="nowrap">${K('yay2b', '正規表現', 'display title a', 'span')}${K('yay2c', '電卓', 'display title', 'span')}</div></div>` });
+if (TR && TR.step) frame({ html: `<div class="f c stepwall"><div class="wall mono" style="font-size:${Math.sqrt(1840 * 1008 / (TR.step.length * 0.6 * 1.16) * 0.92).toFixed(2)}px">${E(TR.step)}</div>${K('wallcap', `<span class="mono">$STEP</span>＝${TR.step.length.toLocaleString()}文字`, 'wallcap')}</div>` });
+frame({ html: `<div class="f c"><div class="nowrap">${K('yay2a', '今度こそ', 'lead', 'span')}</div><div class="nowrap">${K('yay2b', '正規表現', 'display title a', 'span')}${K('yay2c', '電卓', 'display title', 'span')}</div></div>` });
 
 /* --- おわり + GitHub ------------------------------------------------------- */
-frame({ sec: 8, notes: '正規表現で電卓、作りました。コードは GitHub にあります。ありがとうございました。',
-  html: `<div class="end">
+frame({ html: `<div class="end">
     <div class="ttl">${K('t1', '正規表現で電卓を', 'display title', 'span')}<span class="strk">${K('t2', '作る', 'display title', 'span')}<span class="st" data-k="tst" data-in="draw" data-delay="260"></span><span class="fix" data-k="t3" data-delay="620">作った</span></span></div>
     <div class="who links">
       ${XW('end')}
@@ -750,7 +682,7 @@ let scale = 1, cur = -1, curEl = null, ghosts = [], autoT = 0;
 
 function fit() {
   // portrait: full width, with a nav bar below
-  const portrait = !/[?&]presenter\b/.test(location.search) && innerHeight > innerWidth * 1.15;
+  const portrait = innerHeight > innerWidth * 1.15;
   document.body.classList.toggle('portrait', portrait);
   scale = portrait ? innerWidth / 1920 : Math.min(innerWidth / 1920, innerHeight / 1080);
   stage.style.transform = `translate(-50%,-50%) scale(${scale})`;
@@ -766,8 +698,9 @@ function build(i) {
   paintX(el, XV);
   return el;
 }
-/* follower race: polled every 5 s while the deck is visible from a keyless, CORS-enabled
-   endpoint (FxTwitter); changes tween smoothly.  The build-time snapshot stays when offline. */
+/* follower race: the build-time snapshot by default; with live sync on (`s` toggles it, stored
+   per browser) polled every 5 s while the deck is visible from a keyless, CORS-enabled endpoint
+   (FxTwitter); changes tween smoothly.  The snapshot stays when offline. */
 const XT = { me: XS.me ?? null, rival: XS.rival ?? null, base: null };
 let baseStored = false;
 try { const b = parseInt(localStorage.getItem('regexcalc-base'), 10); if (b > 0) { XT.base = b; baseStored = true; } } catch (_) {}
@@ -837,8 +770,23 @@ function resetBase() {
   try { localStorage.setItem('regexcalc-base', XT.me); } catch (_) {}
   tweenX();
 }
+const LIVE_KEY = 'regexcalc-live';
+let liveX = false;
+try { liveX = localStorage.getItem(LIVE_KEY) === '1'; } catch (_) {}
+function toggleLiveX() {
+  liveX = !liveX;
+  try { localStorage.setItem(LIVE_KEY, liveX ? '1' : '0'); } catch (_) {}
+  toast(liveX ? 'フォロワー数の同期：ON' : 'フォロワー数の同期：OFF');
+  pollX();
+}
+let toastT = 0;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1400);
+}
 function pollX() {
-  if (document.hidden || xBusy) return;   // only while the deck is on screen
+  if (!liveX || document.hidden || xBusy) return;   // only while the deck is on screen
   xBusy = true;
   const get = h => fetch(`https://api.fxtwitter.com/${h}`, { cache: 'no-store', signal: AbortSignal.timeout ? AbortSignal.timeout(4500) : undefined })
     .then(r => r.ok ? r.json() : null).then(j => j && j.user ? +j.user.followers : NaN).catch(() => NaN);
@@ -1184,55 +1132,28 @@ function show(i, animate) {
       .onfinish = () => { old.remove(); ghosts = ghosts.filter(x => x !== old); };
   } else if (old) old.remove();
 
-  document.getElementById('notes').textContent = F[i].notes || '';
   document.getElementById('nIdx').textContent = `${i + 1} / ${F.length}`;
   document.getElementById('nPrev').disabled = i === 0;
   document.getElementById('nNext').disabled = i === F.length - 1;
   if (location.hash !== '#' + (i + 1)) history.replaceState(null, '', '#' + (i + 1));
-  post({ type: 'at', i });
   if (animate && F[i].auto && i + 1 < F.length) autoT = setTimeout(() => show(i + 1, true), F[i].auto);
 }
 
 /* =========================================================================
-   Navigation, presenter, sync
+   Navigation
    ========================================================================= */
-const PRESENTER = /[?&]presenter\b/.test(location.search);
-let chan = null;
-try { chan = new BroadcastChannel('regexcalc-deck-v5'); } catch (_) {}
-// a deck tab follows the presenter window only while sync is on (off by default, `s` toggles, `p` turns it on)
-const SYNC_KEY = 'regexcalc-sync';
-let sync = false;
-try { sync = sessionStorage.getItem(SYNC_KEY) === '1'; } catch (_) {}
-function post(m) { if (chan && !PRESENTER && sync) chan.postMessage(m); }
-let toastT = 0;
-function toast(msg) {
-  const t = document.getElementById('toast');
-  t.textContent = msg; t.classList.add('on');
-  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1400);
-}
-function setSync(on) {
-  if (on === sync) return;
-  if (!on) post({ type: 'bye' });
-  sync = on;
-  try { sessionStorage.setItem(SYNC_KEY, on ? '1' : '0'); } catch (_) {}
-  post({ type: 'at', i: cur });
-  toast(on ? '発表者ウィンドウと同期：ON' : '発表者ウィンドウと同期：OFF');
-}
 function next() { show(cur + 1, true); }
 function prev() { let j = cur - 1; while (j > 0 && F[j].auto) j--; show(j, true); }
-function remote(cmd, i) { if (chan) chan.postMessage({ type: 'cmd', cmd, i }); }
 
 addEventListener('keydown', e => {
   const k = e.key;
-  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); PRESENTER ? remote('next') : next(); }
-  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); PRESENTER ? remote('prev') : prev(); }
-  else if (k === 'Home') PRESENTER ? remote('go', 0) : show(0, false);
-  else if (k === 'End') PRESENTER ? remote('go', F.length - 1) : show(F.length - 1, false);
-  else if (k === 'f' && !PRESENTER) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
-  else if (k === 'n' && !PRESENTER) document.body.classList.toggle('shownotes');
-  else if (k === 'b' && !PRESENTER) resetBase();
-  else if (k === 's' && !PRESENTER) setSync(!sync);
-  else if (k === 'p' && !PRESENTER) { setSync(true); window.open(location.pathname + '?presenter', 'regexcalc-presenter', 'width=1400,height=860'); }
+  if (['ArrowRight', ' ', 'PageDown', 'Enter', 'ArrowDown'].includes(k)) { e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace', 'ArrowUp'].includes(k)) { e.preventDefault(); prev(); }
+  else if (k === 'Home') show(0, false);
+  else if (k === 'End') show(F.length - 1, false);
+  else if (k === 'f') { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
+  else if (k === 'b') resetBase();
+  else if (k === 's') toggleLiveX();
 });
 
 // touch: swipe left/right anywhere, or tap the slide (left third = back)
@@ -1241,7 +1162,7 @@ addEventListener('keydown', e => {
   addEventListener('pointerdown', e => { if (e.pointerType !== 'mouse' && e.isPrimary) p0 = { x: e.clientX, y: e.clientY, t: e.timeStamp, el: e.target }; });
   addEventListener('pointercancel', () => { p0 = null; });
   addEventListener('pointerup', e => {
-    if (!p0 || PRESENTER || e.pointerType === 'mouse') return;
+    if (!p0 || e.pointerType === 'mouse') return;
     const dx = e.clientX - p0.x, dy = e.clientY - p0.y, dt = e.timeStamp - p0.t, el = p0.el; p0 = null;
     if (el.closest('#nav, a, button')) return;
     if (Math.abs(dx) > 40 && Math.abs(dx) > Math.abs(dy) * 1.5) { dx < 0 ? next() : prev(); return; }
@@ -1259,55 +1180,11 @@ addEventListener('keydown', e => {
 })();
 
 function start() {
-  if (!PRESENTER) {
-    if (chan) chan.onmessage = e => {
-      const m = e.data;
-      if (!sync) return;
-      if (m.type === 'cmd') { if (m.cmd === 'next') next(); else if (m.cmd === 'prev') prev(); else if (m.cmd === 'go') show(m.i, false); }
-      if (m.type === 'hello') post({ type: 'at', i: cur });
-    };
-    const h = parseInt(location.hash.slice(1), 10);
-    show(isNaN(h) ? 0 : h - 1, false);
-    pollX(); setInterval(pollX, 5000);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) pollX(); });
-    addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10) - 1; if (!isNaN(n) && n !== cur) show(n, false); });
-    return;
-  }
-  document.body.classList.add('presenter');
-  const t0key = 'regexcalc-t0';
-  let t0 = +sessionStorage.getItem(t0key) || 0, at = 0;
-  const cum = []; F.reduce((a, f, i) => (cum[i] = a + f.sec, cum[i]), 0);
-  const total = cum[cum.length - 1];
-  const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
-  const fill = (id, i) => {
-    const box = document.querySelector(`#${id} .inner`);
-    box.innerHTML = '';
-    if (i < F.length) box.appendChild(build(i));
-    box.style.transform = `scale(${box.parentElement.clientWidth / 1920})`;
-  };
-  const render = () => {
-    fill('pNow', at); fill('pNext', at + 1);
-    document.getElementById('pNotes').textContent = F[at].notes || '';
-    document.getElementById('pIdx').textContent = `${at + 1} / ${F.length}`;
-  };
-  setInterval(() => {
-    const el = t0 ? (Date.now() - t0) / 1000 : 0;
-    document.getElementById('pClock').textContent = fmt(el);
-    const p = document.getElementById('pPlan');
-    p.textContent = `予定：${fmt(cum[at])}/${fmt(total)}`;
-    p.classList.toggle('late', !!t0 && el > cum[at] + 5);
-  }, 250);
-  const syncLabel = on => { document.getElementById('pSync').textContent = on ? '同期中' : '同期待ち（スライド側でsキー）'; };
-  syncLabel(false);
-  if (chan) {
-    chan.onmessage = e => {
-      if (e.data.type === 'bye') syncLabel(false);
-      if (e.data.type === 'at') { syncLabel(true); at = e.data.i; if (!t0 && at > 0) { t0 = Date.now(); sessionStorage.setItem(t0key, t0); } render(); } };
-    chan.postMessage({ type: 'hello' });
-  }
-  document.getElementById('pReset').onclick = () => { t0 = Date.now(); sessionStorage.setItem(t0key, t0); };
-  addEventListener('resize', render);
-  render();
+  const h = parseInt(location.hash.slice(1), 10);
+  show(isNaN(h) ? 0 : h - 1, false);
+  pollX(); setInterval(pollX, 5000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) pollX(); });
+  addEventListener('hashchange', () => { const n = parseInt(location.hash.slice(1), 10) - 1; if (!isNaN(n) && n !== cur) show(n, false); });
 }
 // load every embedded face up front: plates and markers are measured right after layout,
 // so a weight that loads lazily would be measured with fallback metrics

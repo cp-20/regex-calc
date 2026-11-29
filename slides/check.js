@@ -47,6 +47,18 @@ const MEASURE = `(async () => {
   return JSON.stringify(out);
 })()`;
 
+/* runs in the page: follower sync is off by default and `s` turns it on */
+const COUNT_FETCH = `window.__fx = 0; { const real = window.fetch;
+  window.fetch = (u, o) => { if (String(u).includes('fxtwitter')) window.__fx++; return real(u, o); }; }`;
+const LIVE = `(async () => {
+  document.dispatchEvent(new Event('visibilitychange'));   // asks for a poll
+  const off = window.__fx;
+  dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+  const on = window.__fx - off;
+  dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
+  return JSON.stringify({ off, on });
+})()`;
+
 async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deckcheck-'));
   const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
@@ -67,14 +79,35 @@ async function main() {
     }
     const ws = new WebSocket(target.webSocketDebuggerUrl);
     await new Promise((res, rej) => { ws.onopen = res; ws.onerror = rej; });
-    const reply = await new Promise((res, rej) => {
-      ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === 1) res(m); };
-      ws.send(JSON.stringify({ id: 1, method: 'Runtime.evaluate', params: { expression: MEASURE, awaitPromise: true, returnByValue: true } }));
-      setTimeout(() => rej(new Error('timed out measuring the deck')), 60000);
+    let id = 0;
+    const run = expression => new Promise((res, rej) => {
+      const me = ++id;
+      ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === me) res(m); };
+      ws.send(JSON.stringify({ id: me, method: 'Runtime.evaluate', params: { expression, awaitPromise: true, returnByValue: true } }));
+      setTimeout(() => rej(new Error('timed out evaluating in the deck')), 60000);
+    }).then(reply => {
+      if (reply.result.exceptionDetails) throw new Error(reply.result.exceptionDetails.exception.description);
+      return JSON.parse(reply.result.result.value);
     });
+    // count follower fetches from the very first script, then reload so the count covers start-up
+    const cdp = (method, params = {}) => new Promise(res => {
+      const me = ++id;
+      ws.onmessage = e => { const m = JSON.parse(e.data); if (m.id === me) res(m); };
+      ws.send(JSON.stringify({ id: me, method, params }));
+    });
+    await cdp('Page.enable');
+    await cdp('Page.addScriptToEvaluateOnNewDocument', { source: COUNT_FETCH });
+    await new Promise(res => {
+      ws.onmessage = e => { if (JSON.parse(e.data).method === 'Page.loadEventFired') res(); };
+      ws.send(JSON.stringify({ id: ++id, method: 'Page.reload' }));
+    });
+    const gaps = await run(MEASURE);
+    const live = await run(LIVE);
     ws.close();
-    if (reply.result.exceptionDetails) throw new Error(reply.result.exceptionDetails.exception.description);
-    const gaps = JSON.parse(reply.result.result.value);
+    if (live.off !== 0 || live.on < 1) {
+      console.error(`check: follower sync should be off by default and start on \`s\` (fetches: ${live.off} while off, ${live.on} after \`s\`)`);
+      process.exitCode = 1;
+    } else console.log('check: follower sync off by default, `s` starts polling');
     const bad = Object.entries(gaps).filter(([, g]) => g < MIN_GAP);
     const [closeFrame, closeGap] = Object.entries(gaps).sort((a, b) => a[1] - b[1])[0] || [];
     if (bad.length) {
