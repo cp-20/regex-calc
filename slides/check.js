@@ -51,7 +51,7 @@ async function main() {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'deckcheck-'));
   const chrome = spawn(process.env.CHROME || 'google-chrome', ['--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
     '--window-size=1920,1080', '--remote-debugging-port=0', `--user-data-dir=${tmp}`, deck], { stdio: 'ignore' });
-  const cleanup = () => { chrome.kill(); fs.rmSync(tmp, { recursive: true, force: true }); };
+  const cleanup = () => { chrome.kill(); fs.rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 }); };
   try {
     let port;
     for (let t = 0; !port; t++) {
