@@ -47,16 +47,14 @@ const MEASURE = `(async () => {
   return JSON.stringify(out);
 })()`;
 
-/* runs in the page: follower sync is off by default and `s` turns it on */
+/* runs in the page: the follower count is fixed, so nothing may reach the X API, even on `s` */
 const COUNT_FETCH = `window.__fx = 0; { const real = window.fetch;
   window.fetch = (u, o) => { if (String(u).includes('fxtwitter')) window.__fx++; return real(u, o); }; }`;
-const LIVE = `(async () => {
-  document.dispatchEvent(new Event('visibilitychange'));   // asks for a poll
-  const off = window.__fx;
+const OFFLINE = `(async () => {
+  document.dispatchEvent(new Event('visibilitychange'));
   dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
-  const on = window.__fx - off;
-  dispatchEvent(new KeyboardEvent('keydown', { key: 's' }));
-  return JSON.stringify({ off, on });
+  await new Promise(r => setTimeout(r, 300));
+  return JSON.stringify({ fx: window.__fx, won: document.querySelectorAll('.xw .xr .ok').length });
 })()`;
 
 async function main() {
@@ -102,12 +100,12 @@ async function main() {
       ws.send(JSON.stringify({ id: ++id, method: 'Page.reload' }));
     });
     const gaps = await run(MEASURE);
-    const live = await run(LIVE);
+    const x = await run(OFFLINE);
     ws.close();
-    if (live.off !== 0 || live.on < 1) {
-      console.error(`check: follower sync should be off by default and start on \`s\` (fetches: ${live.off} while off, ${live.on} after \`s\`)`);
+    if (x.fx !== 0) {
+      console.error(`check: the follower count should be fixed, but the deck fetched the X API ${x.fx} times`);
       process.exitCode = 1;
-    } else console.log('check: follower sync off by default, `s` starts polling');
+    } else console.log('check: follower count fixed, no X API requests');
     const bad = Object.entries(gaps).filter(([, g]) => g < MIN_GAP);
     const [closeFrame, closeGap] = Object.entries(gaps).sort((a, b) => a[1] - b[1])[0] || [];
     if (bad.length) {
