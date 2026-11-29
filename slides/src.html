@@ -225,6 +225,9 @@ body{font-family:var(--sans);font-weight:400;font-feature-settings:"palt" 1;font
 /* notes overlay + presenter */
 #notes{position:fixed;left:0;right:0;bottom:0;background:rgba(26,27,24,.92);color:#f5f4ef;font-size:22px;line-height:1.7;padding:18px 28px;display:none;z-index:20}
 body.shownotes #notes{display:block}
+#toast{position:fixed;right:24px;bottom:24px;z-index:21;font-size:18px;font-weight:700;color:#f5f4ef;background:rgba(26,27,24,.92);
+  padding:10px 18px;border-radius:8px;opacity:0;transition:opacity .25s;pointer-events:none}
+#toast.on{opacity:1}
 
 /* phones: tap / swipe to navigate; in portrait the slide is centred above a nav bar */
 html,body{touch-action:pan-y pinch-zoom;overscroll-behavior:none;-webkit-tap-highlight-color:transparent}
@@ -260,6 +263,7 @@ body.presenter #pres{display:grid;grid-template-columns:1fr 1fr;grid-template-ro
 <body>
 <div id="vp"><div id="stage"></div></div>
 <div id="notes"></div>
+<div id="toast" role="status"></div>
 <nav id="nav" aria-label="スライド操作">
   <button id="nPrev" aria-label="前へ"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
   <span class="idx" id="nIdx"></span>
@@ -267,7 +271,7 @@ body.presenter #pres{display:grid;grid-template-columns:1fr 1fr;grid-template-ro
   <button id="nNext" aria-label="次へ"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
 </nav>
 <div id="pres">
-  <div class="p-top"><span class="clock" id="pClock">0:00</span><span class="plan" id="pPlan"></span><span class="plan" id="pIdx"></span>
+  <div class="p-top"><span class="clock" id="pClock">0:00</span><span class="plan" id="pPlan"></span><span class="plan" id="pIdx"></span><span class="plan" id="pSync"></span>
     <button id="pReset">タイマーリセット</button></div>
   <div class="p-col"><div class="p-label">いま</div><div class="p-view" id="pNow"><div class="inner"></div></div>
     <div class="p-label">次</div><div class="p-view" id="pNext" style="width:60%"><div class="inner"></div></div></div>
@@ -1195,7 +1199,25 @@ function show(i, animate) {
 const PRESENTER = /[?&]presenter\b/.test(location.search);
 let chan = null;
 try { chan = new BroadcastChannel('regexcalc-deck-v5'); } catch (_) {}
-function post(m) { if (chan && !PRESENTER) chan.postMessage(m); }
+// a deck tab follows the presenter window only while sync is on (off by default, `s` toggles, `p` turns it on)
+const SYNC_KEY = 'regexcalc-sync';
+let sync = false;
+try { sync = sessionStorage.getItem(SYNC_KEY) === '1'; } catch (_) {}
+function post(m) { if (chan && !PRESENTER && sync) chan.postMessage(m); }
+let toastT = 0;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('on');
+  clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('on'), 1400);
+}
+function setSync(on) {
+  if (on === sync) return;
+  if (!on) post({ type: 'bye' });
+  sync = on;
+  try { sessionStorage.setItem(SYNC_KEY, on ? '1' : '0'); } catch (_) {}
+  post({ type: 'at', i: cur });
+  toast(on ? '発表者ウィンドウと同期：ON' : '発表者ウィンドウと同期：OFF');
+}
 function next() { show(cur + 1, true); }
 function prev() { let j = cur - 1; while (j > 0 && F[j].auto) j--; show(j, true); }
 function remote(cmd, i) { if (chan) chan.postMessage({ type: 'cmd', cmd, i }); }
@@ -1209,7 +1231,8 @@ addEventListener('keydown', e => {
   else if (k === 'f' && !PRESENTER) { document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); }
   else if (k === 'n' && !PRESENTER) document.body.classList.toggle('shownotes');
   else if (k === 'b' && !PRESENTER) resetBase();
-  else if (k === 'p' && !PRESENTER) window.open(location.pathname + '?presenter', 'regexcalc-presenter', 'width=1400,height=860');
+  else if (k === 's' && !PRESENTER) setSync(!sync);
+  else if (k === 'p' && !PRESENTER) { setSync(true); window.open(location.pathname + '?presenter', 'regexcalc-presenter', 'width=1400,height=860'); }
 });
 
 // touch: swipe left/right anywhere, or tap the slide (left third = back)
@@ -1239,6 +1262,7 @@ function start() {
   if (!PRESENTER) {
     if (chan) chan.onmessage = e => {
       const m = e.data;
+      if (!sync) return;
       if (m.type === 'cmd') { if (m.cmd === 'next') next(); else if (m.cmd === 'prev') prev(); else if (m.cmd === 'go') show(m.i, false); }
       if (m.type === 'hello') post({ type: 'at', i: cur });
     };
@@ -1273,8 +1297,12 @@ function start() {
     p.textContent = `予定：${fmt(cum[at])}/${fmt(total)}`;
     p.classList.toggle('late', !!t0 && el > cum[at] + 5);
   }, 250);
+  const syncLabel = on => { document.getElementById('pSync').textContent = on ? '同期中' : '同期待ち（スライド側でsキー）'; };
+  syncLabel(false);
   if (chan) {
-    chan.onmessage = e => { if (e.data.type === 'at') { at = e.data.i; if (!t0 && at > 0) { t0 = Date.now(); sessionStorage.setItem(t0key, t0); } render(); } };
+    chan.onmessage = e => {
+      if (e.data.type === 'bye') syncLabel(false);
+      if (e.data.type === 'at') { syncLabel(true); at = e.data.i; if (!t0 && at > 0) { t0 = Date.now(); sessionStorage.setItem(t0key, t0); } render(); } };
     chan.postMessage({ type: 'hello' });
   }
   document.getElementById('pReset').onclick = () => { t0 = Date.now(); sessionStorage.setItem(t0key, t0); };
